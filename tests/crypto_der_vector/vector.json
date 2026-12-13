@@ -1,0 +1,28 @@
+{
+  "description": "Cross-platform ECDSA secp256k1 ASN.1 DER test vector (mbedTLS <-> Python cryptography)",
+  "test_private_key_hex": "0000000000000000000000000000000000000000000000000000000000000001",
+  "test_public_key_uncompressed_hex": "0479be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8",
+  "payload": {
+    "batch_id": "BATCH-2026-BIO-098",
+    "device_id": "ESP32-NODE-0-A4B7F1",
+    "local_flags": {
+      "sensor_tamper": false,
+      "shock_detected": false,
+      "temp_excursion": false
+    },
+    "metrics": {
+      "accel_x_mg": 40,
+      "accel_y_mg": -20,
+      "accel_z_mg": 990,
+      "delta_temp_x100": 18,
+      "g_mag_mg": 991,
+      "humidity_x100": 4820,
+      "temp_dht_x100": 400,
+      "temp_therm_x100": 418
+    },
+    "msg_type": "TELEMETRY",
+    "node_id": "node-0",
+    "seq": 1402,
+    "timestamp": 1797152400
+  }
+}
