@@ -36,8 +36,10 @@ Distributed cold-chain monitoring and anti-tampering architecture built on ESP32
    ./distributed-nodes/gateway_broker/generate_mosquitto_passwd.sh
    ```
 
-4. Install Python dependencies and generate W3C Verifiable Credentials (`node-0`..`node-3`):
+4. Create a Python virtual environment, install dependencies, and generate W3C Verifiable Credentials (`node-0`..`node-3`):
    ```bash
+   python3 -m venv .venv
+   source .venv/bin/activate
    pip install -r distributed-nodes/requirements.txt
    python3 distributed-nodes/credentials/generate_credentials.py
    ```
