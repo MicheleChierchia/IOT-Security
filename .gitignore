@@ -1,0 +1,49 @@
+# Project memory local state
+.projectmem/events.jsonl
+.projectmem/watch.pid
+.projectmem/watch.log
+.projectmem/structure.json
+
+# Environment and secrets
+.env
+*.pem
+*.key
+*.p12
+
+# Generated TLS certificates and Mosquitto password file
+distributed-nodes/certs/*.crt
+distributed-nodes/certs/*.csr
+distributed-nodes/certs/*.srl
+distributed-nodes/certs/*.cnf
+distributed-nodes/gateway_broker/passwd.conf
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+
+# SQLite databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Node.js / Hardhat
+node_modules/
+blockchain-ethereum/node_modules/
+blockchain-ethereum/artifacts/
+blockchain-ethereum/cache/
+blockchain-ethereum/typechain-types/
+blockchain-ethereum/deployments/
+
+# ESP-IDF
+firmware-esp32/build/
+firmware-esp32/managed_components/
+firmware-esp32/sdkconfig
+firmware-esp32/sdkconfig.old
+
+# OS / IDE
+.DS_Store
+*.swp
