@@ -9,6 +9,7 @@
 *.pem
 *.key
 *.p12
+documentation.md
 
 # Generated TLS certificates and Mosquitto password file
 distributed-nodes/certs/*.crt
