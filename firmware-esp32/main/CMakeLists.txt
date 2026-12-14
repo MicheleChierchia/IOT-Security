@@ -1,4 +1,86 @@
+set(EMBED_ARGS "")
+if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/../../distributed-nodes/certs/ca.crt")
+    set(EMBED_ARGS EMBED_TXTFILES "${CMAKE_CURRENT_LIST_DIR}/../../distributed-nodes/certs/ca.crt")
+endif()
+
+set(DOTENV_PATH "${CMAKE_CURRENT_LIST_DIR}/../../.env")
+set(ENV_HEADER "${CMAKE_CURRENT_BINARY_DIR}/env_config.h")
+set(ENV_HEADER_CONTENT "/* Auto-generated from .env at CMake configure time. Do not commit. */\n#pragma once\n")
+
+if(EXISTS "${DOTENV_PATH}")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${DOTENV_PATH}")
+    file(STRINGS "${DOTENV_PATH}" DOTENV_LINES ENCODING UTF-8)
+    foreach(LINE IN LISTS DOTENV_LINES)
+        string(STRIP "${LINE}" LINE_STRIPPED)
+        if(LINE_STRIPPED STREQUAL "" OR LINE_STRIPPED MATCHES "^#")
+            continue()
+        endif()
+        if(LINE_STRIPPED MATCHES "^([A-Za-z0-9_]+)=(.*)$")
+            set(K "${CMAKE_MATCH_1}")
+            set(V "${CMAKE_MATCH_2}")
+            string(STRIP "${V}" V)
+            if(V MATCHES "^\"(.*)\"$" OR V MATCHES "^'(.*)'$")
+                set(V "${CMAKE_MATCH_1}")
+            endif()
+            set("DOTENV_${K}" "${V}")
+        endif()
+    endforeach()
+
+    macro(emit_env_str MACRO_NAME DOTENV_VAL)
+        set(_val "${DOTENV_VAL}")
+        string(REPLACE "\\" "\\\\" _val "${_val}")
+        string(REPLACE "\"" "\\\"" _val "${_val}")
+        string(APPEND ENV_HEADER_CONTENT "#define ${MACRO_NAME} \"${_val}\"\n")
+    endmacro()
+
+    if(DEFINED DOTENV_WIFI_SSID AND NOT DOTENV_WIFI_SSID STREQUAL "")
+        emit_env_str(WIFI_SSID "${DOTENV_WIFI_SSID}")
+    endif()
+    if(DEFINED DOTENV_WIFI_PASS)
+        emit_env_str(WIFI_PASS "${DOTENV_WIFI_PASS}")
+    endif()
+    if(DEFINED DOTENV_WIFI_EAP_IDENTITY)
+        emit_env_str(WIFI_EAP_IDENTITY "${DOTENV_WIFI_EAP_IDENTITY}")
+    endif()
+    if(DEFINED DOTENV_WIFI_EAP_USER)
+        emit_env_str(WIFI_EAP_USER "${DOTENV_WIFI_EAP_USER}")
+    endif()
+    if(DEFINED DOTENV_WIFI_EAP_PASS)
+        emit_env_str(WIFI_EAP_PASS "${DOTENV_WIFI_EAP_PASS}")
+    endif()
+    if(DEFINED DOTENV_LOCAL_NTP_SERVER AND NOT DOTENV_LOCAL_NTP_SERVER STREQUAL "")
+        emit_env_str(LOCAL_NTP_SERVER "${DOTENV_LOCAL_NTP_SERVER}")
+    endif()
+    if(DEFINED DOTENV_MQTT_BROKER_LAN_IP AND NOT DOTENV_MQTT_BROKER_LAN_IP STREQUAL "")
+        set(_mqtt_port "8883")
+        if(DEFINED DOTENV_MQTT_BROKER_PORT AND NOT DOTENV_MQTT_BROKER_PORT STREQUAL "")
+            set(_mqtt_port "${DOTENV_MQTT_BROKER_PORT}")
+        endif()
+        emit_env_str(MQTT_BROKER_URI "mqtts://${DOTENV_MQTT_BROKER_LAN_IP}:${_mqtt_port}")
+    endif()
+    if(DEFINED DOTENV_MQTT_USER_NODE0 AND NOT DOTENV_MQTT_USER_NODE0 STREQUAL "")
+        emit_env_str(MQTT_USER_STR "${DOTENV_MQTT_USER_NODE0}")
+    endif()
+    if(DEFINED DOTENV_MQTT_PASS_NODE0 AND NOT DOTENV_MQTT_PASS_NODE0 STREQUAL "")
+        emit_env_str(MQTT_PASS_STR "${DOTENV_MQTT_PASS_NODE0}")
+    endif()
+    if(DEFINED DOTENV_ESP32_NODE_ID AND NOT DOTENV_ESP32_NODE_ID STREQUAL "")
+        emit_env_str(NODE_ID_STR "${DOTENV_ESP32_NODE_ID}")
+    endif()
+endif()
+
+file(WRITE "${ENV_HEADER}" "${ENV_HEADER_CONTENT}")
+
 idf_component_register(
-    SRCS "main.cpp"
-    INCLUDE_DIRS "."
+    SRCS
+        "main.cpp"
+        "sensors.cpp"
+        "crypto_signer.cpp"
+        "display_ui.cpp"
+    INCLUDE_DIRS "." "${CMAKE_CURRENT_BINARY_DIR}"
+    ${EMBED_ARGS}
 )
+
+if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/../../distributed-nodes/certs/ca.crt")
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE HAS_EMBEDDED_CA_CERT=1)
+endif()
