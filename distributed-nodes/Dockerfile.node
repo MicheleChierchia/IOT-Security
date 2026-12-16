@@ -1,0 +1,14 @@
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+COPY requirements.txt /app/requirements.txt
+RUN pip install --no-cache-dir -r /app/requirements.txt
+
+COPY verifiable_credentials.py access_control_xacml.py failure_detector.py consensus_bft.py node_agent.py /app/
+COPY gateway_broker/broker_bridge.py /app/gateway_broker/broker_bridge.py
+
+CMD ["python", "/app/node_agent.py"]

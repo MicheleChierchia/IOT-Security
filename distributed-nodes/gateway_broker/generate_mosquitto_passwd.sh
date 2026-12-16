@@ -54,5 +54,5 @@ else
     exit 1
 fi
 
-chmod 600 "${OUT_FILE}"
+chmod 644 "${OUT_FILE}"
 echo "[OK] Generated ${OUT_FILE} with ${#USERS[@]} users"

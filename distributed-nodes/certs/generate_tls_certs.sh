@@ -94,7 +94,7 @@ openssl x509 -req -in "${SCRIPT_DIR}/client.csr" \
     -out "${SCRIPT_DIR}/client.crt" -days "${DAYS_CERT}" -sha256 \
     -extensions req_ext -extfile "${SCRIPT_DIR}/client.cnf"
 
-chmod 600 "${SCRIPT_DIR}/ca.key" "${SCRIPT_DIR}/server.key" "${SCRIPT_DIR}/client.key"
-chmod 644 "${SCRIPT_DIR}/ca.crt" "${SCRIPT_DIR}/server.crt" "${SCRIPT_DIR}/client.crt"
+chmod 600 "${SCRIPT_DIR}/ca.key" "${SCRIPT_DIR}/client.key"
+chmod 644 "${SCRIPT_DIR}/ca.crt" "${SCRIPT_DIR}/server.crt" "${SCRIPT_DIR}/server.key" "${SCRIPT_DIR}/client.crt"
 
 echo "[OK] Generated ca.crt, server.crt, client.crt"

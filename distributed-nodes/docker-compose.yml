@@ -12,6 +12,126 @@ services:
     networks:
       - iot-net
 
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: iot-security-mosquitto
+    restart: unless-stopped
+    ports:
+      - "8883:8883"
+    volumes:
+      - ./gateway_broker/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./gateway_broker/acl.conf:/mosquitto/config/acl.conf:ro
+      - ./gateway_broker/passwd.conf:/mosquitto/config/passwd.conf:ro
+      - ./certs:/mosquitto/certs:ro
+    networks:
+      - iot-net
+
+  broker-bridge:
+    build:
+      context: .
+      dockerfile: Dockerfile.node
+    container_name: iot-security-broker-bridge
+    restart: unless-stopped
+    depends_on:
+      - mosquitto
+    env_file:
+      - ../.env
+    environment:
+      MQTT_BROKER_HOST: mosquitto
+      MQTT_BROKER_PORT: 8883
+      MQTT_CA_CERT_PATH: /app/certs/ca.crt
+      CREDENTIALS_DIR: /app/credentials
+      PEP_STATE_DB: /app/state/pep_state.db
+    volumes:
+      - ./certs:/app/certs:ro
+      - ./credentials:/app/credentials:ro
+      - pep-state:/app/state
+    command: ["python", "/app/gateway_broker/broker_bridge.py"]
+    networks:
+      - iot-net
+
+  node-1:
+    build:
+      context: .
+      dockerfile: Dockerfile.node
+    container_name: iot-security-node-1
+    restart: unless-stopped
+    depends_on:
+      - broker-bridge
+    env_file:
+      - ../.env
+    environment:
+      NODE_ID: node-1
+      NODE_MODE: ${NODE_MODE:-FOLLOW_REAL}
+      DEMO_IGNORE_TEMP_EXCURSION: ${DEMO_IGNORE_TEMP_EXCURSION:-true}
+      MQTT_BROKER_HOST: mosquitto
+      MQTT_BROKER_PORT: 8883
+      MQTT_CA_CERT_PATH: /app/certs/ca.crt
+      CREDENTIALS_DIR: /app/credentials
+      NODE_STATE_DIR: /app/state
+    volumes:
+      - ./certs:/app/certs:ro
+      - ./credentials:/app/credentials:ro
+      - node-state:/app/state
+    networks:
+      - iot-net
+
+  node-2:
+    build:
+      context: .
+      dockerfile: Dockerfile.node
+    container_name: iot-security-node-2
+    restart: unless-stopped
+    depends_on:
+      - broker-bridge
+    env_file:
+      - ../.env
+    environment:
+      NODE_ID: node-2
+      NODE_MODE: ${NODE_MODE:-FOLLOW_REAL}
+      DEMO_IGNORE_TEMP_EXCURSION: ${DEMO_IGNORE_TEMP_EXCURSION:-true}
+      MQTT_BROKER_HOST: mosquitto
+      MQTT_BROKER_PORT: 8883
+      MQTT_CA_CERT_PATH: /app/certs/ca.crt
+      CREDENTIALS_DIR: /app/credentials
+      NODE_STATE_DIR: /app/state
+    volumes:
+      - ./certs:/app/certs:ro
+      - ./credentials:/app/credentials:ro
+      - node-state:/app/state
+    networks:
+      - iot-net
+
+  node-3:
+    build:
+      context: .
+      dockerfile: Dockerfile.node
+    container_name: iot-security-node-3
+    restart: unless-stopped
+    depends_on:
+      - broker-bridge
+    env_file:
+      - ../.env
+    environment:
+      NODE_ID: node-3
+      NODE_MODE: ${NODE_MODE:-FOLLOW_REAL}
+      DEMO_IGNORE_TEMP_EXCURSION: ${DEMO_IGNORE_TEMP_EXCURSION:-true}
+      MQTT_BROKER_HOST: mosquitto
+      MQTT_BROKER_PORT: 8883
+      MQTT_CA_CERT_PATH: /app/certs/ca.crt
+      CREDENTIALS_DIR: /app/credentials
+      NODE_STATE_DIR: /app/state
+    volumes:
+      - ./certs:/app/certs:ro
+      - ./credentials:/app/credentials:ro
+      - node-state:/app/state
+    networks:
+      - iot-net
+
+volumes:
+  pep-state:
+  node-state:
+
 networks:
   iot-net:
     driver: bridge
