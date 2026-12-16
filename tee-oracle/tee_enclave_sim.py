@@ -28,6 +28,7 @@ logger = logging.getLogger("tee_enclave_sim")
 INCIDENT_TYPE_MAP = {
     "TEMP_EXCURSION": 0,
     "SHOCK_TAMPER": 1,
+    "SENSOR_TAMPER": 2,
 }
 
 DEFAULT_ABI_PATHS = (
@@ -231,6 +232,76 @@ class TeeEnclaveSim:
             sort_keys=True,
             separators=(",", ":"),
         )
+        return self._commit_to_sqlite_and_publish(
+            batch_id=batch_id,
+            incident_round_id=incident_round_id,
+            incident_type=incident_type,
+            proposal_ts=proposal_ts,
+            consensus_signers_count=consensus_signers_count,
+            canonical_payload_bytes=canonical_payload_bytes,
+            canonical_payload_json=canonical_payload_json,
+            quorum_signatures_json=quorum_signatures_json,
+            witness_node_id=witness_node_id,
+            witness_seq=witness_seq,
+            onchain_last_seq=onchain_last_seq,
+        )
+
+    def process_tamper_alert(self, alert: dict[str, Any]) -> dict[str, Any]:
+        """Directly attest and store a PEP-verified local tamper ALERT (bypassing PBFT consensus)."""
+        batch_id = str(alert.get("batch_id", ""))
+        node_id = str(alert.get("node_id", ""))
+        alert_ts = int(alert.get("timestamp", 0))
+        if not batch_id or not node_id or alert_ts <= 0:
+            raise ValueError("Alert tamper incompleto (batch_id/node_id/timestamp)")
+
+        bucket = alert_ts // 30
+        incident_round_id = hashlib.sha256(
+            f"{batch_id}||SENSOR_TAMPER||{node_id}||{bucket}".encode("utf-8")
+        ).hexdigest()
+        seq_val = alert.get("seq")
+        witness_seq = int(seq_val) if isinstance(seq_val, int) and not isinstance(seq_val, bool) else None
+
+        onchain_last_seq = self._query_onchain_last_seq(batch_id)
+        canonical_payload_bytes = canonical_json_bytes(alert)
+        canonical_payload_json = canonical_payload_bytes.decode("utf-8")
+        quorum_signatures_json = json.dumps(
+            {
+                "tamper_bypass": f"tamper-{node_id}",
+                "consensus_signers_count": 3,
+                "alert": alert,
+            },
+            sort_keys=True,
+            separators=(",", ":"),
+        )
+        return self._commit_to_sqlite_and_publish(
+            batch_id=batch_id,
+            incident_round_id=incident_round_id,
+            incident_type="SENSOR_TAMPER",
+            proposal_ts=alert_ts,
+            consensus_signers_count=3,
+            canonical_payload_bytes=canonical_payload_bytes,
+            canonical_payload_json=canonical_payload_json,
+            quorum_signatures_json=quorum_signatures_json,
+            witness_node_id=node_id,
+            witness_seq=witness_seq,
+            onchain_last_seq=onchain_last_seq,
+        )
+
+    def _commit_to_sqlite_and_publish(
+        self,
+        *,
+        batch_id: str,
+        incident_round_id: str,
+        incident_type: str,
+        proposal_ts: int,
+        consensus_signers_count: int,
+        canonical_payload_bytes: bytes,
+        canonical_payload_json: str,
+        quorum_signatures_json: str,
+        witness_node_id: str | None,
+        witness_seq: int | None,
+        onchain_last_seq: int,
+    ) -> dict[str, Any]:
         incident_type_code = INCIDENT_TYPE_MAP[incident_type]
 
         with self.storage.begin_immediate() as conn:
@@ -330,20 +401,25 @@ def _build_mqtt_client(enclave: TeeEnclaveSim) -> mqtt.Client:
         client.tls_set(ca_certs=ca_path, tls_version=ssl.PROTOCOL_TLS_CLIENT)
 
     quorum_topic = os.getenv("MQTT_TOPIC_INTERNAL_QUORUM", "iot-security/internal/quorum_bundle")
+    alerts_topic = os.getenv("MQTT_TOPIC_VERIFIED_ALERTS", "iot-security/verified/alerts")
 
     def on_connect(c: mqtt.Client, _userdata: Any, _flags: Any, rc: Any, _props: Any = None) -> None:
         if rc == 0:
             c.subscribe(quorum_topic, qos=1)
-            logger.info("Connesso a MQTT, sottoscritto a %s", quorum_topic)
+            c.subscribe(alerts_topic, qos=1)
+            logger.info("Connesso a MQTT, sottoscritto a %s e %s", quorum_topic, alerts_topic)
         else:
             logger.error("Errore connessione MQTT: rc=%s", rc)
 
     def on_message(_c: mqtt.Client, _userdata: Any, msg: mqtt.MQTTMessage) -> None:
         try:
-            bundle = json.loads(msg.payload.decode("utf-8"))
-            enclave.process_quorum_bundle(bundle)
+            payload = json.loads(msg.payload.decode("utf-8"))
+            if msg.topic == alerts_topic:
+                enclave.process_tamper_alert(payload)
+            else:
+                enclave.process_quorum_bundle(payload)
         except Exception as exc:
-            logger.error("Bundle scartato: %s", exc)
+            logger.error("Messaggio scartato (%s): %s", msg.topic, exc)
 
     client.on_connect = on_connect
     client.on_message = on_message

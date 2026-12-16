@@ -21,7 +21,8 @@ contract ColdChainAudit is AccessControl {
 
     enum IncidentType {
         TEMP_EXCURSION,
-        SHOCK_TAMPER
+        SHOCK_TAMPER,
+        SENSOR_TAMPER
     }
 
     struct ShipmentBatch {

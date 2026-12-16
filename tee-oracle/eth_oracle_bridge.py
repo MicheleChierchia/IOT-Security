@@ -71,9 +71,12 @@ class EthOracleBridge:
         proposal_ts = int(payload["timestamp"])
         incident_type_code = INCIDENT_TYPE_MAP[record["incident_type"]]
         quorum_data = json.loads(record["quorum_signatures_json"])
-        signers_count = len(quorum_data.get("commit_votes", [])) + (
-            1 if quorum_data.get("hardware_witness_frame") is not None else 0
-        )
+        if "consensus_signers_count" in quorum_data:
+            signers_count = int(quorum_data["consensus_signers_count"])
+        else:
+            signers_count = len(quorum_data.get("commit_votes", [])) + (
+                1 if quorum_data.get("hardware_witness_frame") is not None else 0
+            )
 
         telemetry_hash_bytes = bytes.fromhex(record["telemetry_hash"].removeprefix("0x"))
         tee_sig_bytes = bytes.fromhex(record["tee_signature_hex"].removeprefix("0x"))
