@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IOT-SEC // Cold-Chain NOC</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-tag">IOT-SEC</span>
+      <span class="brand-sep">/</span>
+      <span class="brand-name">COLD-CHAIN BFT &amp; AUDIT CONSOLE</span>
+      <span class="brand-meta">N=4 f=1 Q&gt;=3</span>
+    </div>
+    <div class="status-strip">
+      <div id="pill-mqtt" class="ind ind-warn"><span class="dot"></span><span>MQTTS: --</span></div>
+      <div id="pill-eth" class="ind ind-warn"><span class="dot"></span><span>ETH: --</span></div>
+      <div id="pill-quorum" class="ind ind-ok"><span class="dot"></span><span>QUORUM: OK</span></div>
+    </div>
+  </header>
+
+  <section class="kpi-strip">
+    <div class="kpi-cell">
+      <div class="kpi-label">BATCH ON-CHAIN</div>
+      <div class="kpi-val-row">
+        <strong id="eth-batch" class="mono">-</strong>
+        <span id="eth-status" class="tag tag-ok">-</span>
+      </div>
+    </div>
+    <div class="kpi-cell">
+      <div class="kpi-label">FUZZY RISK INDEX (COG)</div>
+      <div class="kpi-val-row">
+        <strong class="mono"><span id="risk-index">0.0</span><span class="muted"> / 100</span></strong>
+        <span id="risk-class" class="tag tag-ok">Trascurabile</span>
+      </div>
+      <div class="bar-track"><div id="risk-bar" class="bar-fill" style="width: 0%"></div></div>
+    </div>
+    <div class="kpi-cell">
+      <div class="kpi-label">LEDGER COUNTERS</div>
+      <div class="kpi-val-row mono">
+        <span>SEQ <strong id="eth-seq">0</strong></span>
+        <span>INC <strong id="eth-count">0</strong></span>
+        <span>EVT <strong id="eth-ev">0</strong></span>
+      </div>
+    </div>
+    <div class="kpi-cell">
+      <div class="kpi-label">PHYSICAL / SIGNAL</div>
+      <div class="kpi-val-row mono">
+        <span>EXP <strong id="risk-exp">0</strong></span>
+        <span>REL <strong id="risk-rel">Alta</strong></span>
+      </div>
+    </div>
+  </section>
+
+  <main class="workspace">
+    <div class="col-main">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>EDGE CLUSTER TELEMETRY &amp; FAILURE DETECTOR</h2>
+          <span class="panel-sub mono">2000ms // SUSPECTED 6s // DEAD 10s</span>
+        </div>
+        <div class="table-wrap">
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th>NODE</th>
+                <th>DEVICE ID</th>
+                <th>LIVENESS</th>
+                <th class="num">SEQ</th>
+                <th class="num">DHT11 (C)</th>
+                <th class="num">NTC (C)</th>
+                <th class="num">dT (C)</th>
+                <th class="num">G-MAG (g)</th>
+                <th>FLAGS</th>
+              </tr>
+            </thead>
+            <tbody id="nodes-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>ETHEREUM AUDIT LEDGER (COLDCHAINAUDIT.SOL)</h2>
+        </div>
+        <div class="table-wrap">
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th class="num">SEQ</th>
+                <th>INCIDENT TYPE</th>
+                <th class="num">SIGNERS</th>
+                <th>TELEMETRY HASH</th>
+                <th>TEE SIGNER</th>
+                <th class="num">TIMESTAMP</th>
+              </tr>
+            </thead>
+            <tbody id="incidents-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <div class="col-side">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>MAMDANI FUZZY GOVERNANCE</h2>
+          <div class="inline-select">
+            <label for="asset-crit">ASSET</label>
+            <select id="asset-crit">
+              <option value="Bassa">Bassa</option>
+              <option value="Media">Media</option>
+              <option value="Alta" selected>Alta</option>
+            </select>
+          </div>
+        </div>
+        <div id="risk-rec" class="directive-box">In attesa di telemetria...</div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>BFT FAULT INJECTION &amp; CONTROL</h2>
+          <span class="panel-sub mono">iot-security/control/nodes</span>
+        </div>
+        <div class="form-grid">
+          <label>
+            BYZANTINE COUNT (0..3)
+            <select id="byz-count">
+              <option value="0">0 (3/3 honest)</option>
+              <option value="1">1 (f=1 resilient)</option>
+              <option value="2">2 (f=2 quorum lost)</option>
+              <option value="3">3 (f=3 quorum lost)</option>
+            </select>
+          </label>
+          <label>
+            FAULT PROFILE
+            <select id="fault-profile">
+              <option value="BYZANTINE_FALSE_ALARM">BYZANTINE_FALSE_ALARM</option>
+              <option value="BYZANTINE_EQUIVOCATION">BYZANTINE_EQUIVOCATION</option>
+              <option value="CRASH_SILENT">CRASH_SILENT</option>
+              <option value="INVALID_SIGNATURE">INVALID_SIGNATURE</option>
+            </select>
+          </label>
+          <label>
+            HONEST MODE
+            <select id="normal-mode">
+              <option value="FOLLOW_REAL">FOLLOW_REAL (HIL)</option>
+              <option value="SYNTHETIC_NOMINAL">SYNTHETIC_NOMINAL</option>
+            </select>
+          </label>
+          <label>
+            INJECTED TEMP (C)
+            <input id="inj-temp" type="number" step="0.5" value="15.5" />
+          </label>
+        </div>
+        <div class="btn-row">
+          <button id="btn-apply-byz" class="btn btn-primary">Apply BFT Config</button>
+          <button id="btn-reset-tamper" class="btn btn-ghost">RESET_TAMPER (node-0)</button>
+        </div>
+        <div id="ctrl-feedback" class="status-line mono"></div>
+      </section>
+
+      <section class="panel panel-grow">
+        <div class="panel-head">
+          <h2>EVENT STREAM</h2>
+          <span class="panel-sub mono">PBFT / ALERT / BREACH / FRIA</span>
+        </div>
+        <div id="events-list" class="log-stream mono"></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
